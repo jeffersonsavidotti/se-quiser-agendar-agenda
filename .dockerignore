@@ -1,0 +1,12 @@
+node_modules
+.next
+.firebase
+.git
+.gitignore
+**/.DS_Store
+npm-debug.log*
+firebase-debug.log
+firebase-debug.*.log
+*.md
+.cursor
+.vscode

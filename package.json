@@ -1,0 +1,39 @@
+{
+  "name": "se-quiser-agendar-agenda",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "deploy:firebase": "npx firebase-tools@latest deploy --only hosting,firestore --project sqa-saas-beleza-2026 --non-interactive",
+    "deploy:firebase:docker": "powershell -ExecutionPolicy Bypass -File ./scripts/deploy-firebase-docker.ps1",
+    "github:issues": "powershell -ExecutionPolicy Bypass -File ./scripts/create-github-issues.ps1",
+    "github:issues:dry": "powershell -ExecutionPolicy Bypass -File ./scripts/create-github-issues.ps1 -DryRun",
+    "auth:set-claims": "node ./scripts/set-custom-claims.mjs"
+  },
+  "dependencies": {
+    "@firebase/app-check": "^0.11.2",
+    "date-fns": "^4.1.0",
+    "firebase": "^12.12.0",
+    "firebase-admin": "^13.8.0",
+    "lucide-react": "^1.8.0",
+    "mercadopago": "^2.12.0",
+    "next": "16.2.3",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "recharts": "^3.8.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.3",
+    "firebase-tools": "^15.15.0",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}

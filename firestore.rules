@@ -1,0 +1,108 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function userDocPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function userTenantIdFromFirestore() {
+      return exists(userDocPath())
+        ? get(userDocPath()).data.tenantId
+        : null;
+    }
+
+    function isSuperAdmin() {
+      return request.auth.token.superAdmin == true || request.auth.token.role == 'superAdmin';
+    }
+
+    function belongsToTenant(tenantId) {
+      return isSuperAdmin()
+        || request.auth.uid == tenantId
+        || userTenantIdFromFirestore() == tenantId
+        || request.auth.token.tenantId == tenantId;
+    }
+
+    match /tenants/{tenantId} {
+      allow read: if isSuperAdmin() || belongsToTenant(tenantId);
+      allow create: if isAuthenticated()
+        && request.auth.uid == tenantId
+        && !exists(/databases/$(database)/documents/tenants/$(tenantId))
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'trial'
+        && request.resource.data.planoId == 'trial'
+        && request.resource.data.tipo in ['salao', 'barbearia', 'nail', 'outro'];
+      allow update: if isSuperAdmin() || (
+        isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && belongsToTenant(tenantId)
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    match /users/{uid} {
+      allow read: if isAuthenticated() && (
+        request.auth.uid == uid || 
+        isSuperAdmin() || 
+        (belongsToTenant(resource.data.tenantId))
+      );
+
+      allow create: if isAuthenticated()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.papel == 'cliente'
+        && request.resource.data.tenantId == null
+        && request.resource.data.ativo == true;
+
+      allow update: if isSuperAdmin() || (
+        isAuthenticated()
+        && request.auth.uid == uid
+        && request.resource.data.uid == resource.data.uid
+        && (
+          (
+            request.resource.data.papel == resource.data.papel
+            && request.resource.data.tenantId == resource.data.tenantId
+          )
+          || (
+            resource.data.papel == 'cliente'
+            && resource.data.tenantId == null
+            && request.resource.data.papel == 'owner'
+            && request.resource.data.tenantId == uid
+          )
+          || (
+            request.resource.data.tenantId != null
+            && request.resource.data.inviteId != null
+            && get(/databases/$(database)/documents/tenantData/$(request.resource.data.tenantId)/convites/$(request.resource.data.inviteId)).data.aceitoPor == request.auth.uid
+            && request.resource.data.papel == get(/databases/$(database)/documents/tenantData/$(request.resource.data.tenantId)/convites/$(request.resource.data.inviteId)).data.papel
+          )
+        )
+      );
+
+      allow delete: if isSuperAdmin();
+    }
+
+    match /tenantData/{tenantId}/{document=**} {
+      allow read, write: if isAuthenticated() && belongsToTenant(tenantId);
+    }
+
+    match /tenantData/{tenantId}/convites/{conviteId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && (
+        belongsToTenant(tenantId) || 
+        (resource != null && resource.data.status == 'pendente' && request.resource.data.status == 'aceito' && request.resource.data.aceitoPor == request.auth.uid)
+      );
+    }
+
+    match /tenantData/{tenantId}/agendamentos/{agendamentoId} {
+      allow read: if isAuthenticated() && (
+        belongsToTenant(tenantId) ||
+        resource.data.clienteId == request.auth.uid
+      );
+      allow write: if isAuthenticated() && belongsToTenant(tenantId);
+    }
+  }
+}
